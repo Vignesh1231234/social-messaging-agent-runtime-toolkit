@@ -43,7 +43,7 @@ The checkout stays the contributor path.
 
 - The README and the getting-started guide lead with `pip install smart-socialagent`, and the clone becomes the contributor path.
 - `config_cmd` uses the same Terraform resolver as `deploy` instead of its own copy, and `deploy` checks that `terraform` and `aws` are on `PATH`.
-- `packaging.tf` and the `templates` module get two modes, chosen by whether `pyproject.toml` and `src/socialagent/` exist at `${path.root}/..`, the same test as the CLI's resolver. In package mode the spec, plus the wheel's MD5 when it is a file, drives the S3 key, the build trigger and `source_code_hash`; no `terraform_data` trigger is added beside it. Package mode installs from PyPI in CodeBuild, a new source for the layer, so it gets a security review before merge.
+- `packaging.tf` and the `templates` module get two modes, chosen by whether `pyproject.toml` and `src/socialagent/` exist at `${path.root}/..`, the same test as the CLI's resolver. In package mode the spec, plus the wheel's MD5 when it is a file, drives the S3 key, the build trigger and `source_code_hash`; no `terraform_data` trigger is added beside it. Package mode installs the wheel the CLI uploads, and the wheel's dependencies from PyPI, wheels only, as a checkout's build already installs them; it adds no IAM statement, authentication or send path.
 - The managed copy is replaced by hash, so editing it is pointless, and the CLI says so. A project that needs project-specific IAM still edits `infra-terraform/modules/iam/main.tf` in a checkout, as `AGENTS.md` describes.
 - A layer built in package mode needs the pinned release on PyPI, so a release publishes before any deploy pins it, and a contributor tests an unreleased build with `--sdk-wheel`.
 - `SOCIALAGENT_VERSION` stays the guard between the Lambdas and the agent.
@@ -54,12 +54,12 @@ The checkout stays the contributor path.
   - `socialagent tf`: any other Terraform command with the stack's context, with the same checks as `deploy` and `destroy`, refusing `-replace`, `taint` and `state rm` on the AgentCore Runtime without `--force`.
   - Deploying the admin console without a clone.
   - The runtime outside the project (see Alternatives considered), in its own record ([#132](https://github.com/awslabs/social-messaging-agent-runtime-toolkit/issues/132)).
+- The CLI does not verify the wheel's trusted-publishing attestation. The sha256 it checks comes from the same index as the file, so it catches a file that changed after PyPI recorded it, not a compromised index or a release published by someone with access to the PyPI project or its `pypi` environment. That is an accepted risk ([threat model, M34](../threat-model.md#m34-ci-supply-chain-actions-pinned-to-commit-shas-dependency-updates-on-a-cooldown)); verifying it needs Sigstore (the `pypi-attestations` library), which is heavy for the CLI and must stay out of the Lambda layer, so it is a later change, in CodeBuild before the install or as an optional extra of the CLI.
 
 ## Open questions
 
 Things this record does not settle, or that review may want to challenge. A question that gets answered moves into Decision or Consequences and is removed here.
 
-- Should the CLI also verify the wheel's trusted-publishing attestation? The sha256 it checks comes from the same index as the file, so it catches a file that changed after PyPI recorded it, not a compromised index. Verifying the attestation needs Sigstore (the `pypi-attestations` library), which is heavy for the CLI and must stay out of the Lambda layer; the SDK's own dependencies still come from the index either way. To be settled in the security review of [#167](https://github.com/awslabs/social-messaging-agent-runtime-toolkit/pull/167).
 
 ## Enforced by
 

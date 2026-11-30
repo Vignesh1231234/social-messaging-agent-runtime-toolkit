@@ -153,7 +153,7 @@ When you're ready, Terraform provisions everything: AgentCore Runtime (your agen
 - With the CLI installed from a local wheel, it deploys that wheel.
 - With the CLI installed from a directory (editable or not), it refuses outside a checkout, because that code may match no published release.
 
-The SDK's own dependencies still come from PyPI, wheels only (`--only-binary=:all:`), so no package's build code runs. This is a new source for the code the Lambdas run; treat it as needing a security review before production use ([threat model, M34](threat-model.md#m34-ci-supply-chain-actions-pinned-to-commit-shas-dependency-updates-on-a-cooldown)). To deploy a build that is not published, build its wheel (`uv build --wheel` in the checkout) and pass it:
+The SDK's own dependencies still come from PyPI, wheels only (`--only-binary=:all:`), so no package's build code runs. The wheel's trusted-publishing attestation is not verified: the sha256 catches a file changed after PyPI recorded it, not a compromised index ([threat model, M34](threat-model.md#m34-ci-supply-chain-actions-pinned-to-commit-shas-dependency-updates-on-a-cooldown)). To deploy a build that is not published, build its wheel (`uv build --wheel` in the checkout) and pass it:
 
 ```bash
 socialagent deploy --sdk-wheel /path/to/dist/smart_socialagent-<version>-py3-none-any.whl
