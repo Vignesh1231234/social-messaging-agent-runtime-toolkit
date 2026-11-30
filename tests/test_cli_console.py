@@ -198,13 +198,14 @@ def test_deploy_runs_make_ui_deploys_steps_in_order(packaged, work, capsys):
     ]
 
     init, kw = runner.call("terraform init")
+    bucket = "socialagent-terraform-state-123456789012-dev"  # pragma: allowlist secret
     assert init == [
         "terraform",
         f"-chdir={tf}",
         "init",
         "-input=false",
         "-reconfigure",
-        "-backend-config=bucket=socialagent-terraform-state-123456789012-dev",
+        f"-backend-config=bucket={bucket}",
         "-backend-config=key=socialagent-admin-console/terraform.tfstate",
         "-backend-config=region=us-east-1",
         "-backend-config=encrypt=true",
@@ -253,7 +254,9 @@ def test_deploy_runs_make_ui_deploys_steps_in_order(packaged, work, capsys):
     batch = cloudfront.batches[0]
     assert batch["id"] == "E2EXAMPLE"
     assert batch["Paths"] == {"Quantity": 1, "Items": ["/*"]}
-    assert "https://d111111abcdef8.cloudfront.net" in capsys.readouterr().out
+    assert capsys.readouterr().out.splitlines()[-1] == (
+        "✓ Admin console deployed: https://d111111abcdef8.cloudfront.net"
+    )
 
 
 def test_each_deploy_invalidates_with_a_new_caller_reference(packaged, work):
